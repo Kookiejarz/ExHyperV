@@ -15,7 +15,6 @@ namespace ExHyperV.Services
         private const string NamespaceCimV2 = @"root\cimv2";
         private const string NamespaceStorage = @"Root\Microsoft\Windows\Storage";
 
-
         public async Task<List<OrphanDiskInfo>> GetOrphanDisksAsync(string[] scanPaths)
         {
             return await Task.Run(() =>
@@ -34,7 +33,6 @@ namespace ExHyperV.Services
                             $ErrorActionPreference = 'SilentlyContinue'
                             $ScanPaths = @({pathsStr})
                             
-                            # 1. 获取虚拟机及快照路径（防御性编程：处理 null）
                             $vms = Get-VM
                             $usedPaths = @()
                             if ($vms) {{
@@ -54,6 +52,9 @@ namespace ExHyperV.Services
                             # 3. 构造返回对象，避免在 PS 中进行复杂逻辑
                             foreach ($file in $physicalFiles) {{
                                 if (-not $allRegisteredPaths.Contains($file.FullName)) {{
+                                    # 检查父盘关系 (仅当 Get-VHD 可用时)
+                                    $isParent = $false
+                                    
                                     [PSCustomObject]@{{
                                         Path = $file.FullName
                                         SizeGB = [Math]::Round($file.Length / 1GB, 3)
@@ -697,7 +698,7 @@ namespace ExHyperV.Services
             try { await Utils.Run2(script); return (true, "Storage_Msg_Success"); }
             catch (Exception ex) { return (false, Utils.GetFriendlyErrorMessage(ex.Message)); }
         }
-
+        
         // 用于在加载过程中缓存宿主机物理硬盘元数据的信息类
         private class HostDiskInfoCache
         {
