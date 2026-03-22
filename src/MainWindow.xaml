@@ -88,13 +88,24 @@
 
                 <!-- USB 直通菜单项 -->
                 <ui:NavigationViewItem
-    x:Name="USBPassThrough"
-    Content="{x:Static properties:Resources.MainWindow_1}" 
-    NavigationCacheMode="Enabled"
-    TargetPageType="{x:Type pages:USBPage}">
+                    x:Name="USBPassThrough"
+                    Content="{x:Static properties:Resources.MainWindow_1}" 
+                    NavigationCacheMode="Enabled"
+                    TargetPageType="{x:Type pages:USBPage}">
                     <ui:NavigationViewItem.Icon>
                         <!-- 使用 USB 相关的图标 -->
                         <ui:FontIcon FontSize="16" FontFamily="{DynamicResource SegoeFluentIcons}" Glyph="&#xE88E;"/>
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+
+                <!-- 磁盘管家菜单项 -->
+                <ui:NavigationViewItem
+                    x:Name="DiskManagement"
+                    Content="磁盘管家" 
+                    NavigationCacheMode="Enabled"
+                    TargetPageType="{x:Type pages:DiskManagementPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:FontIcon FontSize="16" FontFamily="{DynamicResource SegoeFluentIcons}" Glyph="&#xE7F0;"/>
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
 

@@ -4,6 +4,8 @@ using DiscUtils.Iso9660;
 using ExHyperV.Models;
 using ExHyperV.Tools;
 using Microsoft.Management.Infrastructure;
+using System.Management.Automation;
+using Microsoft.VisualBasic.FileIO;
 
 namespace ExHyperV.Services
 {
@@ -12,6 +14,104 @@ namespace ExHyperV.Services
         private const string NamespaceV2 = @"root\virtualization\v2";
         private const string NamespaceCimV2 = @"root\cimv2";
         private const string NamespaceStorage = @"Root\Microsoft\Windows\Storage";
+
+        // ============================================================
+        // 僵尸磁盘检测与清理
+        // ============================================================
+
+        public async Task<List<OrphanDiskInfo>> GetOrphanDisksAsync(string[] scanPaths)
+        {
+            return await Task.Run(() =>
+            {
+                var orphanDisks = new List<OrphanDiskInfo>();
+                try
+                {
+                    // 过滤掉空路径
+                    var validPaths = scanPaths.Where(p => !string.IsNullOrWhiteSpace(p) && Directory.Exists(p)).ToList();
+                    if (!validPaths.Any()) return orphanDisks;
+
+                    using (PowerShell ps = PowerShell.Create())
+                    {
+                        string pathsStr = string.Join(",", validPaths.Select(p => $"'{p.Replace("'", "''")}'"));
+                        string script = $@"
+                            $ErrorActionPreference = 'SilentlyContinue'
+                            $ScanPaths = @({pathsStr})
+                            
+                            # 1. 获取虚拟机及快照路径（防御性编程：处理 null）
+                            $vms = Get-VM
+                            $usedPaths = @()
+                            if ($vms) {{
+                                $usedPaths += $vms | Get-VMHardDiskDrive | Where-Object {{ $_.Path }} | Select-Object -ExpandProperty Path
+                                $snapshots = $vms | Get-VMSnapshot
+                                if ($snapshots) {{
+                                    $usedPaths += $snapshots | Get-VMHardDiskDrive | Where-Object {{ $_.Path }} | Select-Object -ExpandProperty Path
+                                }}
+                            }}
+                            
+                            $allRegisteredPaths = New-Object System.Collections.Generic.HashSet[string]([System.StringComparer]::OrdinalIgnoreCase)
+                            foreach ($p in $usedPaths) {{ if ($p) {{ $allRegisteredPaths.Add($p) | Out-Null }} }}
+
+                            # 2. 扫描物理文件
+                            $physicalFiles = Get-ChildItem -Path $ScanPaths -Include *.vhd, *.vhdx, *.avhdx -Recurse -ErrorAction SilentlyContinue
+
+                            # 3. 构造返回对象，避免在 PS 中进行复杂逻辑
+                            foreach ($file in $physicalFiles) {{
+                                if (-not $allRegisteredPaths.Contains($file.FullName)) {{
+                                    # 检查父盘关系 (仅当 Get-VHD 可用时)
+                                    $isParent = $false
+                                    # 这里可以添加更复杂的逻辑，暂时简单处理
+                                    
+                                    [PSCustomObject]@{{
+                                        Path = $file.FullName
+                                        SizeGB = [Math]::Round($file.Length / 1GB, 3)
+                                        LastWriteTime = $file.LastWriteTime
+                                    }}
+                                }}
+                            }}";
+
+                        ps.AddScript(script);
+                        var results = ps.Invoke();
+
+                        foreach (var result in results)
+                        {
+                            if (result == null) continue;
+                            try 
+                            {
+                                string path = result.Properties["Path"]?.Value?.ToString() ?? "";
+                                if (string.IsNullOrEmpty(path)) continue;
+
+                                // 在 C# 中执行锁定检查，更稳定
+                                bool isLocked = false;
+                                try {
+                                    using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None)) { }
+                                } catch { isLocked = true; }
+
+                                orphanDisks.Add(new OrphanDiskInfo
+                                {
+                                    Path = path,
+                                    SizeGB = Convert.ToDouble(result.Properties["SizeGB"]?.Value ?? 0),
+                                    LastWriteTime = Convert.ToDateTime(result.Properties["LastWriteTime"]?.Value ?? DateTime.Now),
+                                    IsLocked = isLocked
+                                });
+                            } catch { }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error scanning orphan disks: {ex.Message}");
+                }
+                return orphanDisks.OrderByDescending(d => d.SizeGB).ToList();
+            });
+        }
+
+        public void DeleteDiskToRecycleBin(string filePath)
+        {
+            if (File.Exists(filePath))
+            {
+                FileSystem.DeleteFile(filePath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+            }
+        }
 
         // ============================================================
         // 核心数据查询：获取虚拟机和主机的存储设备状态
@@ -540,7 +640,7 @@ namespace ExHyperV.Services
             return await Task.Run(() => {
                 try
                 {
-                    var allItems = Directory.EnumerateFileSystemEntries(sourceDirectory, "*", SearchOption.AllDirectories).ToList();
+                    var allItems = Directory.EnumerateFileSystemEntries(sourceDirectory, "*", System.IO.SearchOption.AllDirectories).ToList();
 
                     if (allItems.Count == 0)
                         return (false, "Iso_Error_SourceDirEmpty");
@@ -591,7 +691,7 @@ namespace ExHyperV.Services
                         VolumeIdentifier = finalVolumeLabel
                     };
 
-                    foreach (var file in Directory.GetFiles(sourceDirectory, "*", SearchOption.AllDirectories))
+                    foreach (var file in Directory.GetFiles(sourceDirectory, "*", System.IO.SearchOption.AllDirectories))
                     {
                         builder.AddFile(Path.GetRelativePath(sourceDirectory, file), file);
                     }

@@ -143,5 +143,29 @@ namespace ExHyperV.Services
                 return false;
             }
         }
+        /// <summary>
+        /// 获取 Hyper-V 默认的虚拟硬盘存储目录。
+        /// </summary>
+        public static async Task<string> GetDefaultVirtualHardDiskPathAsync()
+        {
+            return await Task.Run(() =>
+            {
+                try
+                {
+                    var scope = new ManagementScope(@"\\.\root\virtualization\v2");
+                    scope.Connect();
+                    var query = new ObjectQuery("SELECT DefaultVirtualHardDiskPath FROM Msvm_VirtualSystemManagementServiceSettingData");
+                    using var searcher = new ManagementObjectSearcher(scope, query);
+                    using var collection = searcher.Get();
+
+                    foreach (var item in collection)
+                    {
+                        return item["DefaultVirtualHardDiskPath"]?.ToString() ?? @"C:\Users\Public\Documents\Hyper-V\Virtual Hard Disks";
+                    }
+                }
+                catch { }
+                return @"C:\Users\Public\Documents\Hyper-V\Virtual Hard Disks";
+            });
+        }
     }
 }

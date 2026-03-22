@@ -46,6 +46,7 @@ namespace ExHyperV.ViewModels
                 "PCIe" => typeof(DDAPage),
                 "Network" => typeof(SwitchPage),
                 "USB" => typeof(USBPage),
+                "Disk" => typeof(DiskManagementPage),
                 _ => null
             };
 
