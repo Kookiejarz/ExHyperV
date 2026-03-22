@@ -1,3 +1,4 @@
+using System.IO;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -43,9 +44,16 @@ namespace ExHyperV.ViewModels
                 var defaultPath = await HyperVEnvironmentService.GetDefaultVirtualHardDiskPathAsync();
                 var scanPaths = new List<string>();
                 
-                if (!string.IsNullOrWhiteSpace(defaultPath) && Directory.Exists(defaultPath))
+                if (!string.IsNullOrWhiteSpace(defaultPath) && System.IO.Directory.Exists(defaultPath))
                 {
                     scanPaths.Add(defaultPath);
+                }
+
+                // 添加 ProgramData 下的 Hyper-V 目录
+                var programDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Microsoft", "Windows", "Hyper-V");
+                if (System.IO.Directory.Exists(programDataPath) && !scanPaths.Contains(programDataPath, StringComparer.OrdinalIgnoreCase))
+                {
+                    scanPaths.Add(programDataPath);
                 }
 
                 if (scanPaths.Count == 0)
@@ -67,7 +75,7 @@ namespace ExHyperV.ViewModels
             catch (Exception ex)
             {
                 // 写入本地文件
-                File.WriteAllText("disk_scan_error.log", ex.ToString());
+                System.IO.File.WriteAllText("disk_scan_error.log", ex.ToString());
                 // 打印到控制台
                 Console.WriteLine($"[DiskScan] CRITICAL ERROR: {ex}");
                 

@@ -11,7 +11,7 @@
       mc:Ignorable="d" 
       d:DesignHeight="600" d:DesignWidth="900"
       Title="DiskManagementPage"
-      Background="{ui:ThemeResource ApplicationPageBackgroundThemeBrush}">
+      Background="{ui:ThemeResource ApplicationBackgroundBrush}">
 
     <Page.DataContext>
         <vm:DiskManagementViewModel />
@@ -29,7 +29,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,20">
-            <TextBlock Text="磁盘管家 (Orphan Disk Management)" FontSize="24" FontWeight="SemiBold" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
+            <TextBlock Text="磁盘管家" FontSize="24" FontWeight="SemiBold" Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
             <TextBlock Text="检测并清理未被虚拟机使用的 VHDX/AVHDX 磁盘文件。" Margin="0,5,0,0" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
             
             <Grid Margin="0,20,0,0">

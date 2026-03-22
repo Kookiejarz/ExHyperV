@@ -23,7 +23,7 @@ namespace ExHyperV.ViewModels
         private string? _errorMessage;
 
         public ObservableCollection<string> AvailableNetworkAdapters { get; } = new();
-        public bool IsNetworkAdapterSelectionEnabled => _selectedSwitchType == "External" || _selectedSwitchType == "NAT";
+        public bool IsNetworkAdapterSelectionEnabled => SelectedSwitchType == "External" || SelectedSwitchType == "NAT";
         public string ComboBoxPlaceholderText => AvailableNetworkAdapters.Any() ? ExHyperV.Properties.Resources.AddSwitch_Placeholder_SelectAdapter : ExHyperV.Properties.Resources.AddSwitch_Placeholder_NoAdaptersAvailable;
 
         public bool IsComboBoxEnabled => IsNetworkAdapterSelectionEnabled && AvailableNetworkAdapters.Any();
@@ -79,7 +79,7 @@ namespace ExHyperV.ViewModels
                 ErrorMessage = ExHyperV.Properties.Resources.AddSwitch_Validation_AdapterRequiredForExternalOrNat;
                 return false;
             }
-            if (_selectedSwitchType == "NAT")
+            if (SelectedSwitchType == "NAT")
             {
                 if (_existingSwitches.Any(s => !s.IsDefaultSwitch && s.SelectedNetworkMode == "NAT"))
                 {

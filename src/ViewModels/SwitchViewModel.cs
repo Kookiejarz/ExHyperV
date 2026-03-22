@@ -80,7 +80,7 @@ namespace ExHyperV.ViewModels
                 SelectedNetworkMode = GetModeFromSwitchType(switchInfo.SwitchType);
                 SelectedUpstreamAdapter = switchInfo.NetAdapterInterfaceDescription;
                 IsHostConnectionAllowed = bool.TryParse(switchInfo.AllowManagementOS, out var result) && result;
-                if (_isDefaultSwitch) { SelectedNetworkMode = "NAT"; }
+                if (IsDefaultSwitch) { SelectedNetworkMode = "NAT"; }
                 UpdateUiLogic();
                 await UpdateTopologyAsync();
             }

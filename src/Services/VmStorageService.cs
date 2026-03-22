@@ -15,9 +15,6 @@ namespace ExHyperV.Services
         private const string NamespaceCimV2 = @"root\cimv2";
         private const string NamespaceStorage = @"Root\Microsoft\Windows\Storage";
 
-        // ============================================================
-        // 僵尸磁盘检测与清理
-        // ============================================================
 
         public async Task<List<OrphanDiskInfo>> GetOrphanDisksAsync(string[] scanPaths)
         {
@@ -52,15 +49,11 @@ namespace ExHyperV.Services
                             foreach ($p in $usedPaths) {{ if ($p) {{ $allRegisteredPaths.Add($p) | Out-Null }} }}
 
                             # 2. 扫描物理文件
-                            $physicalFiles = Get-ChildItem -Path $ScanPaths -Include *.vhd, *.vhdx, *.avhdx -Recurse -ErrorAction SilentlyContinue
+                            $physicalFiles = Get-ChildItem -Path $ScanPaths -File -Include *.vhd, *.vhdx, *.avhdx -Recurse -ErrorAction SilentlyContinue
 
                             # 3. 构造返回对象，避免在 PS 中进行复杂逻辑
                             foreach ($file in $physicalFiles) {{
                                 if (-not $allRegisteredPaths.Contains($file.FullName)) {{
-                                    # 检查父盘关系 (仅当 Get-VHD 可用时)
-                                    $isParent = $false
-                                    # 这里可以添加更复杂的逻辑，暂时简单处理
-                                    
                                     [PSCustomObject]@{{
                                         Path = $file.FullName
                                         SizeGB = [Math]::Round($file.Length / 1GB, 3)
@@ -112,10 +105,6 @@ namespace ExHyperV.Services
                 FileSystem.DeleteFile(filePath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
             }
         }
-
-        // ============================================================
-        // 核心数据查询：获取虚拟机和主机的存储设备状态
-        // ============================================================
 
         // 查询指定虚拟机下的所有控制器、磁盘驱动器及其挂载的介质详情
         public async Task LoadVmStorageItemsAsync(VmInstanceInfo vm)
@@ -422,9 +411,6 @@ namespace ExHyperV.Services
                 }
             });
         }
-        // ============================================================
-        // 槽位检测：寻找可用的控制器接口
-        // ============================================================
 
         // 自动探测虚拟机存储控制器上第一个未被占用的空闲位置
         public async Task<(string ControllerType, int ControllerNumber, int Location)> GetNextAvailableSlotAsync(string vmName, string driveType)
@@ -460,10 +446,6 @@ namespace ExHyperV.Services
 
             return ("NONE", -1, -1);
         }
-
-        // ============================================================
-        // 设备增删改操作：通过 PowerShell 脚本进行虚拟机配置变更
-        // ============================================================
 
         // 向虚拟机添加硬盘或光驱设备（支持新建 VHD、物理直通以及 ISO 生成）
         public async Task<(bool Success, string Message, string ActualType, int ActualNumber, int ActualLocation)> AddDriveAsync(
@@ -601,17 +583,9 @@ namespace ExHyperV.Services
             return await RunCommandAsync(script);
         }
 
-        // ============================================================
-        // 主机物理磁盘控制
-        // ============================================================
-
         // 设置宿主机物理硬盘的脱机/联机状态（物理直通必须先脱机）
         public async Task<(bool Success, string Message)> SetDiskOfflineStatusAsync(int diskNumber, bool isOffline)
             => await RunCommandAsync($"Set-Disk -Number {diskNumber} -IsOffline ${isOffline.ToString().ToLower()}");
-
-        // ============================================================
-        // ISO 镜像生成：将本地目录打包为标准镜像
-        // ============================================================
 
         // 使用 DiscUtils 库将指定的本地文件夹打包成符合 ISO 9660 / Joliet 标准的镜像文件
         private async Task<(bool Success, string Message)> CreateIsoFromDirectoryAsync(string sourceDirectory, string targetIsoPath, string volumeLabel)
@@ -706,10 +680,6 @@ namespace ExHyperV.Services
             });
         }
 
-        // ============================================================
-        // 底层辅助工具：PowerShell 执行与脚本封装
-        // ============================================================
-
         // 执行 PowerShell 脚本并返回合并后的字符串结果
         private async Task<string> ExecutePowerShellAsync(string script)
         {
@@ -727,10 +697,6 @@ namespace ExHyperV.Services
             try { await Utils.Run2(script); return (true, "Storage_Msg_Success"); }
             catch (Exception ex) { return (false, Utils.GetFriendlyErrorMessage(ex.Message)); }
         }
-
-        // ============================================================
-        // 内部辅助数据模型
-        // ============================================================
 
         // 用于在加载过程中缓存宿主机物理硬盘元数据的信息类
         private class HostDiskInfoCache

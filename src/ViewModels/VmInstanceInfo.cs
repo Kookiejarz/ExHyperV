@@ -50,10 +50,10 @@ namespace ExHyperV.Models
 
         public List<VmNetworkAdapter> NetworkAdapters { get; set; } = new List<VmNetworkAdapter>();
 
-        public string IoSpeedText => $"↑ {FormatIoSpeed(_readSpeedBps)}   ↓ {FormatIoSpeed(_writeSpeedBps)} ";
+        public string IoSpeedText => $"↑ {FormatIoSpeed(ReadSpeedBps)}   ↓ {FormatIoSpeed(WriteSpeedBps)} ";
 
-        public double UsagePercentage => _maxSize > 0 ? (double)_currentSize / _maxSize * 100 : 0;
-        public string UsageText => $"{FormatBytes(_currentSize)} / {FormatBytes(_maxSize)}";
+        public double UsagePercentage => MaxSize > 0 ? (double)CurrentSize / MaxSize * 100 : 0;
+        public string UsageText => $"{FormatBytes(CurrentSize)} / {FormatBytes(MaxSize)}";
 
 
         private string FormatBytes(long bytes)
@@ -112,22 +112,22 @@ namespace ExHyperV.Models
         {
             get
             {
-                if (_diskType == "Physical" && !string.IsNullOrEmpty(_diskModel))
-                    return _diskModel;
+                if (DiskType == "Physical" && !string.IsNullOrEmpty(DiskModel))
+                    return DiskModel;
 
-                if (_diskType == "Virtual" && !string.IsNullOrEmpty(_pathOrDiskNumber))
+                if (DiskType == "Virtual" && !string.IsNullOrEmpty(PathOrDiskNumber))
                 {
-                    try { return Path.GetFileName(_pathOrDiskNumber); }
+                    try { return Path.GetFileName(PathOrDiskNumber); }
                     catch { return Resources.Model_Drive_VirtualDisk; }
                 }
 
-                return _driveType == "HardDisk" ? Resources.Model_Drive_VirtualHardDisk : Resources.Model_Drive_OpticalDrive;
+                return DriveType == "HardDisk" ? Resources.Model_Drive_VirtualHardDisk : Resources.Model_Drive_OpticalDrive;
             }
         }
 
-        public string SourceTypeDisplayName => _diskType == "Physical" ? Resources.Model_Drive_SourcePhysical : Resources.Model_Drive_SourceVirtual;
+        public string SourceTypeDisplayName => DiskType == "Physical" ? Resources.Model_Drive_SourcePhysical : Resources.Model_Drive_SourceVirtual;
 
-        public string Icon => _driveType == "HardDisk" ? "\uEC59" : "\uE958";
+        public string Icon => DriveType == "HardDisk" ? "\uEC59" : "\uE958";
 
         public string SizeDisplay
         {
@@ -172,14 +172,14 @@ namespace ExHyperV.Models
         public void Restore(VmMemorySettings other)
         {
             if (other == null) return;
-            _startup = other.Startup;
-            _dynamicMemoryEnabled = other.DynamicMemoryEnabled;
-            _minimum = other.Minimum;
-            _maximum = other.Maximum;
-            _buffer = other.Buffer;
-            _priority = other.Priority;
-            _backingPageSize = other.BackingPageSize;
-            _memoryEncryptionPolicy = other.MemoryEncryptionPolicy;
+            Startup = other.Startup;
+            DynamicMemoryEnabled = other.DynamicMemoryEnabled;
+            Minimum = other.Minimum;
+            Maximum = other.Maximum;
+            Buffer = other.Buffer;
+            Priority = other.Priority;
+            BackingPageSize = other.BackingPageSize;
+            MemoryEncryptionPolicy = other.MemoryEncryptionPolicy;
         }
     }
 
@@ -204,20 +204,20 @@ namespace ExHyperV.Models
         public void Restore(VmProcessorSettings other)
         {
             if (other == null) return;
-            _count = other.Count;
-            _reserve = other.Reserve;
-            _maximum = other.Maximum;
-            _relativeWeight = other.RelativeWeight;
-            _exposeVirtualizationExtensions = other.ExposeVirtualizationExtensions;
-            _enableHostResourceProtection = other.EnableHostResourceProtection;
-            _compatibilityForMigrationEnabled = other.CompatibilityForMigrationEnabled;
-            _compatibilityForOlderOperatingSystemsEnabled = other.CompatibilityForOlderOperatingSystemsEnabled;
-            _smtMode = other.SmtMode;
-            _disableSpeculationControls = other.DisableSpeculationControls;
-            _hideHypervisorPresent = other.HideHypervisorPresent;
-            _enablePerfmonArchPmu = other.EnablePerfmonArchPmu;
-            _allowAcountMcount = other.AllowAcountMcount;
-            _enableSocketTopology = other.EnableSocketTopology;
+            Count = other.Count;
+            Reserve = other.Reserve;
+            Maximum = other.Maximum;
+            RelativeWeight = other.RelativeWeight;
+            ExposeVirtualizationExtensions = other.ExposeVirtualizationExtensions;
+            EnableHostResourceProtection = other.EnableHostResourceProtection;
+            CompatibilityForMigrationEnabled = other.CompatibilityForMigrationEnabled;
+            CompatibilityForOlderOperatingSystemsEnabled = other.CompatibilityForOlderOperatingSystemsEnabled;
+            SmtMode = other.SmtMode;
+            DisableSpeculationControls = other.DisableSpeculationControls;
+            HideHypervisorPresent = other.HideHypervisorPresent;
+            EnablePerfmonArchPmu = other.EnablePerfmonArchPmu;
+            AllowAcountMcount = other.AllowAcountMcount;
+            EnableSocketTopology = other.EnableSocketTopology;
         }
     }
 
@@ -437,8 +437,8 @@ namespace ExHyperV.Models
         // ----------------------------------------------------------------------------------
         public VmInstanceInfo(Guid id, string name)
         {
-            _id = id;
-            _name = name;
+            Id = id;
+            Name = name;
 
             InitializeGpuHistory(); // 初始化 GPU 队列实现平滑滚动
 
@@ -467,25 +467,25 @@ namespace ExHyperV.Models
         // ----------------------------------------------------------------------------------
         // 业务逻辑方法 (内存、GPU、状态更新)
         // ----------------------------------------------------------------------------------
-        public string MemoryUsageString => _assignedMemoryGb.ToString("N1");
-        public string MemoryDemandString => _demandMemoryGb.ToString("N1");
+        public string MemoryUsageString => AssignedMemoryGb.ToString("N1");
+        public string MemoryDemandString => DemandMemoryGb.ToString("N1");
 
         public string MemoryLimitString
         {
             get
             {
-                if (_memorySettings != null)
+                if (MemorySettings != null)
                 {
-                    double limitMb = _memorySettings.DynamicMemoryEnabled ? _memorySettings.Maximum : _memorySettings.Startup;
+                    double limitMb = MemorySettings.DynamicMemoryEnabled ? MemorySettings.Maximum : MemorySettings.Startup;
                     return (limitMb / 1024.0).ToString("N1");
                 }
-                return _memoryGb > 0 ? _memoryGb.ToString("N1") : "0.0";
+                return MemoryGb > 0 ? MemoryGb.ToString("N1") : "0.0";
             }
         }
 
         public void UpdateMemoryStatus(long assignedMb, int availablePercent)
         {
-            if (!_isRunning || assignedMb == 0)
+            if (!IsRunning || assignedMb == 0)
             {
                 AssignedMemoryGb = 0; DemandMemoryGb = 0; UpdateHistoryPoints(0); return;
             }
@@ -592,7 +592,7 @@ namespace ExHyperV.Models
                         .Select(g => g >= 1 ? $"{g:0.#} GB" : $"{g * 1024:0} MB"));
                 }
 
-                return string.Format(Properties.Resources.Format_VmSummary, _cpuCount, _memoryGb, diskPart);
+                return string.Format(Properties.Resources.Format_VmSummary, CpuCount, MemoryGb, diskPart);
             }
         }
 
@@ -621,7 +621,7 @@ namespace ExHyperV.Models
         }
         public void TickUptime()
         {
-            if (!_isRunning) { Uptime = "00:00:00"; return; }
+            if (!IsRunning) { Uptime = "00:00:00"; return; }
             var currentTotal = _anchorUptime + (DateTime.Now - _anchorLocalTime);
             Uptime = currentTotal.TotalDays >= 1
                 ? $"{(int)currentTotal.TotalDays}.{currentTotal.Hours:D2}:{currentTotal.Minutes:D2}:{currentTotal.Seconds:D2}"

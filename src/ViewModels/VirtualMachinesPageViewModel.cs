@@ -2743,12 +2743,12 @@ namespace ExHyperV.ViewModels
         private async Task CancelAddGpu() // 【修改为 async Task】
         {
             // 【新增：处理中途取消的回滚】
-            if (!string.IsNullOrEmpty(_currentProcessingGpuAdapterId) && SelectedVm != null)
+            if (!string.IsNullOrEmpty(CurrentProcessingGpuAdapterId) && SelectedVm != null)
             {
                 try
                 {
-                    await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, _currentProcessingGpuAdapterId);
-                    _currentProcessingGpuAdapterId = null;
+                    await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, CurrentProcessingGpuAdapterId);
+                    CurrentProcessingGpuAdapterId = null;
                 }
                 catch { } // 静默清理
             }
@@ -2846,7 +2846,7 @@ namespace ExHyperV.ViewModels
         private async Task RunRealGpuWorkflowAsync(int startIndex)
         {
             var tasks = GpuTasks;
-            _currentProcessingGpuAdapterId = null;
+            CurrentProcessingGpuAdapterId = null;
 
             for (int i = startIndex; i < tasks.Count; i++)
             {
@@ -2918,7 +2918,7 @@ namespace ExHyperV.ViewModels
                             await Task.Delay(100);
                             var currentAdapters = await _vmGpuService.GetVmGpuAdaptersAsync(SelectedVm.Name);
                             // 记录下来，以便后续步骤（如驱动安装）失败时删除
-                            _currentProcessingGpuAdapterId = currentAdapters.LastOrDefault().Id;
+                            CurrentProcessingGpuAdapterId = currentAdapters.LastOrDefault().Id;
                             break;
 
                         case GpuTaskType.Driver:
@@ -2995,11 +2995,11 @@ namespace ExHyperV.ViewModels
                     task.Status = ExHyperV.Models.TaskStatus.Failed;
                     task.Description = string.Format(Properties.Resources.Error_Format_FailMsg, ex.Message);
                     AppendLog(string.Format(Properties.Resources.Error_Format_StageExc, task.Name, ex.Message));
-                    if (!string.IsNullOrEmpty(_currentProcessingGpuAdapterId))
+                    if (!string.IsNullOrEmpty(CurrentProcessingGpuAdapterId))
                     {
                         AppendLog(Properties.Resources.Error_Gpu_LinuxRollback); 
-                        await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, _currentProcessingGpuAdapterId);
-                        _currentProcessingGpuAdapterId = null;
+                        await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, CurrentProcessingGpuAdapterId);
+                        CurrentProcessingGpuAdapterId = null;
                         AppendLog(Properties.Resources.Msg_Gpu_PartitionRemoved);
                     }
 
@@ -3037,16 +3037,16 @@ namespace ExHyperV.ViewModels
                 if (result.Success)
                 {
                     driveTask.Status = ExHyperV.Models.TaskStatus.Success;
-                    _currentProcessingGpuAdapterId = null;
+                    CurrentProcessingGpuAdapterId = null;
                     await FinishWorkflowAsync();
                 }
                 else
                 {
-                    if (!string.IsNullOrEmpty(_currentProcessingGpuAdapterId))
+                    if (!string.IsNullOrEmpty(CurrentProcessingGpuAdapterId))
                     {
                         AppendLog(string.Format(Properties.Resources.Error_Gpu_Rollback, result.Message));
-                        await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, _currentProcessingGpuAdapterId);
-                        _currentProcessingGpuAdapterId = null;
+                        await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, CurrentProcessingGpuAdapterId);
+                        CurrentProcessingGpuAdapterId = null;
                     }
 
                     driveTask.Status = ExHyperV.Models.TaskStatus.Failed;
@@ -3225,18 +3225,18 @@ namespace ExHyperV.ViewModels
             {
                 driveTask.Status = ExHyperV.Models.TaskStatus.Success;
                 driveTask.Description = Properties.Resources.Msg_Gpu_LinuxDeployDone;
-                _currentProcessingGpuAdapterId = null;
+                CurrentProcessingGpuAdapterId = null;
                 AppendLog(Properties.Resources.Msg_Gpu_LinuxDeployDone);
                 await FinishWorkflowAsync();
             }
             else
             {
                 // 失败回滚
-                if (!string.IsNullOrEmpty(_currentProcessingGpuAdapterId))
+                if (!string.IsNullOrEmpty(CurrentProcessingGpuAdapterId))
                 {
                     AppendLog(Properties.Resources.Error_Gpu_LinuxRollback);
-                    await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, _currentProcessingGpuAdapterId);
-                    _currentProcessingGpuAdapterId = null;
+                    await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, CurrentProcessingGpuAdapterId);
+                    CurrentProcessingGpuAdapterId = null;
                 }
 
                 driveTask.Status = ExHyperV.Models.TaskStatus.Failed;
@@ -3386,13 +3386,13 @@ namespace ExHyperV.ViewModels
             // 触发条件：还没有选定分区就挂了，或者用户在还没选分区时点击了重置
 
             // 1. 如果当前有正在处理的分区 ID（说明已经分配但未成功），执行物理回滚
-            if (!string.IsNullOrEmpty(_currentProcessingGpuAdapterId))
+            if (!string.IsNullOrEmpty(CurrentProcessingGpuAdapterId))
             {
                 AppendLog(Properties.Resources.VirtualMachinesPageViewModel_21); // "正在回滚 GPU 分配..."
                 try
                 {
-                    await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, _currentProcessingGpuAdapterId);
-                    _currentProcessingGpuAdapterId = null;
+                    await _vmGpuService.RemoveGpuPartitionAsync(SelectedVm.Name, CurrentProcessingGpuAdapterId);
+                    CurrentProcessingGpuAdapterId = null;
                     AppendLog(Properties.Resources.VirtualMachinesPageViewModel_22); // "回滚完成。"
                 }
                 catch (Exception ex)
